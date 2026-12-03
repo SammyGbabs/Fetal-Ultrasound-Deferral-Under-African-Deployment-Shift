@@ -16,8 +16,10 @@ Three ways of building the set, all from the model's probabilities p (N, 4):
              Score of the true plane: the mass ranked above it plus u times
              its own, u uniform on [0, 1] per image. Without u, with only 4
              planes, the sets over-cover badly (99.6% at a 90% target in the
-             tests). u is drawn from a fixed seed, so results are
-             reproducible.
+             tests). u is drawn from fixed seeds, so results are
+             reproducible, with separate streams for calibration and test
+             images, so that no test image shares its u with a calibration
+             image (which would break exchangeability).
   lac_class  LAC with one qhat per plane, each fitted on the calibration
              images of that plane (class-conditional, "Mondrian"), so
              coverage holds for each plane separately, not only on average.
@@ -49,11 +51,12 @@ import numpy as np
 N_CLASSES = 4
 METHODS = ("lac", "aps", "lac_class")
 APS_SEED = 2026
+CAL_STREAM, TEST_STREAM = 0, 1
 
 
-def _uniform(n: int) -> np.ndarray:
-    """Per-image u for aps, the same for a given number of images every time."""
-    return np.random.default_rng(APS_SEED).uniform(size=n)
+def _uniform(n: int, stream: int) -> np.ndarray:
+    """Per-image u for aps: reproducible, and independent between streams."""
+    return np.random.default_rng([APS_SEED, stream]).uniform(size=n)
 
 
 def conformal_quantile(cal_scores: np.ndarray, alpha: float) -> float:
@@ -95,7 +98,7 @@ def scores_true(probs: np.ndarray, y: np.ndarray, method: str) -> np.ndarray:
     if method in ("lac", "lac_class"):
         s = 1.0 - p[rows, y]
     elif method == "aps":
-        s = _mass_above(p)[0][rows, y] + _uniform(len(y)) * p[rows, y]
+        s = _mass_above(p)[0][rows, y] + _uniform(len(y), CAL_STREAM) * p[rows, y]
     else:
         raise ValueError(method)
     return np.where(ok, s, 1.0)                       # invalid: largest score
@@ -116,7 +119,7 @@ def predict_sets(probs: np.ndarray, qhat: np.ndarray, method: str) -> np.ndarray
     if method in ("lac", "lac_class"):
         sets = (1.0 - p) <= qhat[None, :]
     elif method == "aps":
-        sets = _mass_above(p)[0] + _uniform(len(p))[:, None] * p <= qhat[None, :]
+        sets = _mass_above(p)[0] + _uniform(len(p), TEST_STREAM)[:, None] * p <= qhat[None, :]
     else:
         raise ValueError(method)
     sets[np.arange(len(p)), p.argmax(1)] = True          # never empty: keep the top plane

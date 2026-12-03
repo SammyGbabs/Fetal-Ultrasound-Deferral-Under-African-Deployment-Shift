@@ -66,6 +66,9 @@ def test_set_shapes():
     zero = conformal.predict_sets(p, np.zeros(4), "aps")
     assert (zero.sum(1) == 1).all() and zero[np.arange(2000), p.argmax(1)].all()
     assert conformal.predict_sets(p, np.ones(4), "aps").all()
+    # calibration and test images never share u
+    assert not np.isclose(conformal._uniform(50, conformal.CAL_STREAM),
+                          conformal._uniform(50, conformal.TEST_STREAM)).any()
     # reproducible: the same sets on a second call
     q = conformal.fit(p, y, "aps", 0.10)
     assert (conformal.predict_sets(p, q, "aps") == conformal.predict_sets(p, q, "aps")).all()
