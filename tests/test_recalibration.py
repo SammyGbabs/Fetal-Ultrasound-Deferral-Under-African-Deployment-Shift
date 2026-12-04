@@ -186,3 +186,55 @@ def test_run_recalibration_end_to_end(tmp_path):
     assert np.allclose(gap, 0)
     curves = pd.read_csv(ev / "recalibration" / "curves.csv")
     assert curves.scan.max() <= 395 and set(curves.site) <= {"africa_all", "africa_q10_all"}
+
+
+def test_aci_recovers_from_answering_nothing():
+    """Started at 'answer nothing', ACI still moves: deferred scans just above
+    the cut-off update it, so on an error-free site it climbs and answers."""
+    spain, site, orders, _ = setup(shift=1.0, never_wrong=True)
+    spain.idx_target = {**spain.idx_target, 0.01: 0}
+    for gamma in (0.2, 1.0):
+        c = R.simulate(site, spain, orders, "online_aci", 0.01, gamma=gamma, rho=0.05)["cutoff"]
+        assert (c[:, -1] > 0).all()                       # every stream left 'answer nothing'
+        assert (np.diff(c, axis=1) >= 0).all()            # and only climbs on an error-free site
+    big = R.simulate(site, spain, orders, "online_aci", 0.01, gamma=1.0, rho=0.05)
+    assert R.stream_metrics(big, 0.01)["answered_last100"].mean() > 0.3
+
+
+def test_aci_does_not_stick_at_zero():
+    """Akachi's case: a site with about 5% error and a 1% target. Streams may
+    pass through 'answer nothing', but none should stay there for good."""
+    vu, vc = data(541, seed=1)
+    r = np.random.default_rng(7)
+    su = np.minimum(r.normal(-3.5, 1.2, 395), U_MAX - 1e-6)
+    sc = r.random(395) > 0.05
+    spain = R.spain_reference(vu, vc, U_MAX, [0.01], delta=0.05)
+    pats = np.repeat(np.arange(99), 4)[:395]
+    site = R.Site(R.bin_of(su, spain.grid), sc, pats)
+    orders = R.patient_orders(pats, 200)
+    for gamma in (0.02, 0.05):
+        c = R.simulate(site, spain, orders, "online_aci", 0.01, gamma=gamma, rho=0.05)["cutoff"]
+        hit_zero = (c == 0).any(1)
+        stuck = hit_zero & (c[:, -50:] == 0).all(1) & ~(c[:, :-50] == 0).all(1)
+        last_zero = np.array([np.flatnonzero(row == 0).max() if (row == 0).any() else -1 for row in c])
+        left_zero = hit_zero & (last_zero < c.shape[1] - 1)
+        # every stream that hit zero before the last 50 scans has left it at least once since
+        assert (left_zero | ~hit_zero | (last_zero >= c.shape[1] - 50)).all(), gamma
+
+
+def test_prior_capped_at_spanish_counts():
+    spain, _, _, _ = setup()
+    w = R.prior_weights(spain, 541)
+    inside = np.arange(len(spain.grid)) <= spain.idx_max
+    assert (w[inside] <= spain.n_answered[inside]).all()
+    assert (w[~inside] == 0).all() and w[0] == 0          # 'answer nothing' answers no Spanish image
+    assert w[spain.idx_max] == min(541, spain.n_answered[spain.idx_max])
+
+
+def test_streams_answering_nothing_are_counted():
+    spain, site, orders, _ = setup()
+    res = R.simulate(site, spain, orders, "online", 0.01, delta=0.05, m=0, rho=0.05)
+    m = R.stream_metrics(res, 0.01)
+    none = res["answered"].sum(1) == 0
+    assert np.array_equal(m["answered_nothing"], none.astype(float))
+    assert (m["violation"][none] == 0).all() and np.isnan(m["error_among_answered"][none]).all()

@@ -35,7 +35,16 @@ Methods (see docs/recalibration.md):
   full_feedback  online with every scan labelled (rho = 1): what the
                  one-sided feedback costs
   online_aci     adaptive conformal inference on the cut-off: after every
-                 answered scan, move it by gamma * (eps - estimated error)
+                 answered scan, move it by gamma * (eps - estimated error);
+                 deferred scans in the band just above the cut-off (the next
+                 ACI_BAND share of the scans seen so far; their labels are
+                 read anyway) update it the same way, as the scans it would
+                 answer next. Without them, one audited error could push the
+                 cut-off to 'answer nothing', after which no scan is answered
+                 and it never moves again. Even so, ACI is lopsided at strict
+                 targets: a correct scan raises the cut-off by gamma * eps, an
+                 audited error lowers it by about gamma / rho, so at eps 1%
+                 and rho 5% one error undoes ~2,000 correct scans
   oracle         the loosest fixed cut-off whose error rate among answered,
                  with every label known, is at most eps (an upper bound)
 
@@ -52,8 +61,9 @@ Both are fixed in advance; neither is tuned.
 The error-rate bound: a Beta posterior on the error rate among answered at a
 candidate cut-off. Local evidence is the weighted (Hajek) error rate of the
 labelled scans below the cut-off with its effective sample size; the prior is
-the Spanish validation error rate there, worth m pseudo-scans, but only for
-cut-offs inside the range of Spanish validation scores: above the highest
+the Spanish validation error rate there, worth m pseudo-scans but never
+more than the Spanish validation images actually answered at that cut-off,
+and only for cut-offs inside the range of Spanish validation scores: above the highest
 Spanish score, Spain says nothing about errors (and that is where a new
 site's errors gather), so the prior weight there is 0. The bound is the
 posterior's 1 - delta quantile. With m large the method trusts Spain;
@@ -65,6 +75,7 @@ import numpy as np
 from scipy.special import betainc
 
 INVALID = np.finfo(np.float64).max     # same sentinel as scores.INVALID_SCORE
+ACI_BAND = 0.05                        # share of seen scans just above the cut-off that also update ACI
 
 
 # ---- grid of candidate cut-offs ---------------------------------------------
@@ -143,6 +154,14 @@ def spain_reference(val_u, val_correct, u_max, eps_list, delta) -> Spain:
         idx_t[eps], share_t[eps] = g, float(n[g] / N)
     idx_max = int(np.searchsorted(grid, np.max(val_u[val_u < INVALID]), side="left"))
     return Spain(grid, rate, n, idx_80, float(n[idx_80] / N), idx_t, share_t, idx_max)
+
+
+def prior_weights(spain: "Spain", m: float) -> np.ndarray:
+    """Prior pseudo-scans at each cut-off: m, but at most the Spanish
+    validation images answered there, and 0 above the Spanish score range."""
+    G = len(spain.grid)
+    w = np.minimum(float(m), spain.n_answered.astype(float))
+    return np.where(np.arange(G) <= spain.idx_max, w, 0.0)
 
 
 # ---- streams --------------------------------------------------------------------
@@ -228,7 +247,7 @@ def simulate(site: Site, spain: Spain, orders: np.ndarray, method: str, eps: flo
         with np.errstate(invalid="ignore", divide="ignore"):
             rate = np.where(W > 0, E / np.where(W > 0, W, 1), 0.0)
             n_eff = np.where(W2 > 0, W ** 2 / np.where(W2 > 0, W2, 1), 0.0)
-        m_vec = np.where(np.arange(G) <= spain.idx_max, prior_m, 0.0)[None, :]
+        m_vec = prior_weights(spain, prior_m)[None, :]
         n_ans = cs(seen) + np.where(m_vec > 0, spain.n_answered[None, :], 0)
         return loosest_safe(rate, n_eff, spain.prior_rate[None, :], m_vec, delta, eps, n_ans)
 
@@ -294,6 +313,14 @@ def simulate(site: Site, spain: Spain, orders: np.ndarray, method: str, eps: flo
             # unbiased error signal on answered scans: wrong and audited / rho
             signal = np.where(lab & ans, wrong[:, j] / rho, 0.0)
             lam = np.where(ans, lam + gamma * (eps - signal) * G, lam)
+            # deferred scans in the band just above the cut-off (the next
+            # ACI_BAND share of scans seen so far): label read anyway, weight 1
+            cs = np.cumsum(seen[:, :G], axis=1)
+            target = cs[rows, g] + max(1.0, ACI_BAND * (j + 1))
+            top = np.where((cs >= target[:, None]).any(1),
+                           np.argmax(cs >= target[:, None], axis=1), G - 1)
+            near = ~ans & (bj > g) & (bj <= top)
+            lam = np.where(near, lam + gamma * (eps - wrong[:, j]) * G, lam)
             lam = np.clip(lam, 0, G - 1)
             g = lam.astype(int)
 
@@ -306,8 +333,8 @@ def simulate(site: Site, spain: Spain, orders: np.ndarray, method: str, eps: flo
 # ---- metrics ----------------------------------------------------------------------
 
 STREAM_METRICS = ("answered_share", "answered_last100", "error_among_answered",
-                  "errors_passed", "violation", "labels_used", "extra_reads",
-                  "settle_scan", "gap_to_oracle")
+                  "errors_passed", "violation", "answered_nothing", "labels_used",
+                  "extra_reads", "settle_scan", "gap_to_oracle")
 
 
 def stream_metrics(res: dict, eps: float, oracle_share: np.ndarray | None = None) -> dict:
@@ -326,6 +353,9 @@ def stream_metrics(res: dict, eps: float, oracle_share: np.ndarray | None = None
     out = {"answered_share": a.mean(1), "answered_last100": a[:, -win:].mean(1),
            "error_among_answered": err, "errors_passed": wa.sum(1).astype(float),
            "violation": np.where(np.isnan(err), 0.0, (err > eps).astype(float)),
+           # streams that answered nothing have no error rate and no violation:
+           # safe but useless, so they are counted separately
+           "answered_nothing": (n_ans == 0).astype(float),
            # labels the method learned from, and scans read only so it could learn
            "labels_used": res["used"].sum(1).astype(float),
            "extra_reads": res["audited"].sum(1).astype(float),

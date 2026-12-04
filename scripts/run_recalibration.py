@@ -67,7 +67,7 @@ DELTAS = (0.05, 0.5)              # strict bound, posterior median (both reporte
 BATCH_K = (10, 25, 50, 100)
 PRIOR_M = (0, 50, 200, 541)
 RHO = (0.02, 0.05, 0.1)
-GAMMA = (0.005, 0.02, 0.05)
+GAMMA = (0.05, 0.2, 1.0)
 WEAK = {"dinov3s_frozen"}         # excluded from tuning (Spanish accuracy far lower)
 U_MAX = {"ensemble": float(np.log(np.log(4))), "single": float(np.log(0.75))}
 STREAM_LEN = 395                  # African stream length; practice streams are cut to it
@@ -210,7 +210,8 @@ if args.phase == "tune":
     # pick one setting per (eps, method, delta[, k]): on every practice site,
     # mean error among answered <= eps and at most 10% of streams over eps
     # (averaged over the 8 models); among those, the largest answered share;
-    # ties go to the more cautious setting
+    # ties go to the more cautious setting: smaller m (leans less on Spain),
+    # larger rho (audits more), smaller gamma (moves more slowly)
     wide = tuning.pivot_table(index=["eps", "method", "params", "site"], columns="metric",
                               values="mean").reset_index()
     by = wide.groupby(["eps", "method", "params"])
@@ -220,7 +221,7 @@ if args.phase == "tune":
     agg = agg[agg.method.isin(["batch", "online", "full_feedback", "online_aci"])].copy()
     agg["p"] = agg.params.map(json.loads)
     agg["safe"] = (agg.worst_error <= agg.eps) & (agg.worst_violation <= 0.10)
-    agg["caution"] = agg.p.map(lambda p: (p.get("m", 0), p.get("rho", 0), -p.get("gamma", 0)))
+    agg["caution"] = agg.p.map(lambda p: (-p.get("m", 0), p.get("rho", 0), -p.get("gamma", 0)))
     config = {}
     for eps in EPS:
         chosen = []

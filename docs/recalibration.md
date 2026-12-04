@@ -63,14 +63,15 @@ streams in Spain are cut to 395 images to match.
 | `batch` | first k scans (10, 25, 50, 100) | a clinician reads the first k; the cut-off is set once from them and fixed |
 | `online` | deferred scans + audits | after every patient, the loosest cut-off whose error bound is under the target |
 | `full_feedback` | every scan | `online` with every scan labelled: what one-sided feedback costs |
-| `online_aci` | deferred scans + audits | adaptive conformal inference: after each answered scan, move the cut-off by gamma times (target minus estimated error) |
+| `online_aci` | deferred scans + audits | adaptive conformal inference: after each answered scan, move the cut-off by gamma times (target minus estimated error); deferred scans in the band just above the cut-off (the next 5% of scans seen) update it too, so it can recover after an error instead of getting stuck at 'answer nothing'. At strict targets ACI is lopsided: a correct scan raises the cut-off by gamma x target, an audited error lowers it by about gamma / rho (at 1% and rho 5%, one error undoes about 2,000 correct scans), so slow recovery is expected and is itself a result |
 | `oracle` | every scan, in advance | the loosest fixed cut-off with error at most the target; an upper bound |
 
 **Error bound.** At each candidate cut-off: a Beta posterior on the error rate
 among answered scans. Local evidence is the weighted error rate of labelled
 scans below the cut-off (audits weighted 1 / rho) with its effective sample
 size; the prior is the Spanish validation error rate there, worth m
-pseudo-scans, but only inside the range of Spanish scores (above it Spain says
+pseudo-scans but never more than the Spanish validation images answered at
+that cut-off, and only inside the range of Spanish scores (above it Spain says
 nothing, and that is where a new site's errors gather).
 
 **Two decision rules**, both fixed in advance and both reported:
@@ -83,10 +84,13 @@ nothing, and that is where a new site's errors gather).
   answers more with no guarantee; the simulation measures what that costs.
 
 **Tuned on Spain only**: m (0, 50, 200, 541), rho (0.02, 0.05, 0.1), gamma
-(0.005, 0.02, 0.05). For each method, rule, target and batch size, the chosen
+(0.05, 0.2, 1.0). At a 1% target ACI climbs only about 0.1 grid steps per
+correct scan at gamma 0.2 and reaches useful cut-offs only near gamma 1, where
+one audited error resets it, so the grid goes that high. For each method, rule, target and batch size, the chosen
 setting is the one answering the most on the practice sites among those whose
 mean error among answered stays under the target on every practice site with
-at most 10% of streams over it; ties go to the more cautious setting. If none
+at most 10% of streams over it; ties go to the more cautious setting (smaller
+m, so less reliance on Spain; larger rho; smaller gamma). If none
 passes, the setting with the lowest worst-site error is kept and marked
 `safe_on_practice: false` in the config. Spanish practice sites have few
 errors, so tuning mainly checks behaviour; a stated limitation.
@@ -100,6 +104,7 @@ errors, so tuning mainly checks behaviour; a stated limitation.
 | `error_among_answered` | wrong answers over answers |
 | `errors_passed` | count of wrong answers: the harm done |
 | `violation` | share of streams whose error among answered is over the target |
+| `answered_nothing` | share of streams that answered no scan at all; they have no error rate and count as no violation, so read `error_among_answered` and `violation` together with this and `answered_share` |
 | `labels_used` | labels the method learned from |
 | `extra_reads` | scans a clinician read only so the method could learn (audits, the batch) |
 | `settle_scan` | scans until the cut-off stays within 5 grid steps of its final value |
