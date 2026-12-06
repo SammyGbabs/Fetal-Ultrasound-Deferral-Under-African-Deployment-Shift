@@ -1,0 +1,625 @@
+{
+  "0.01": [
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 10,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9672,
+      "practice_worst_error": 0.0024,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 25,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9352,
+      "practice_worst_error": 0.0029,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 50,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.8715,
+      "practice_worst_error": 0.0029,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 100,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.7446,
+      "practice_worst_error": 0.0028,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 10,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9734,
+      "practice_worst_error": 0.0029,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 25,
+        "m": 200
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9366,
+      "practice_worst_error": 0.0034,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 50,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.8733,
+      "practice_worst_error": 0.0033,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 100,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.7466,
+      "practice_worst_error": 0.0033,
+      "role": "main"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.05,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9979,
+      "practice_worst_error": 0.0029,
+      "role": "main"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.5,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9998,
+      "practice_worst_error": 0.0033,
+      "role": "main"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.05,
+        "m": 541,
+        "rho": 0.1
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9961,
+      "practice_worst_error": 0.0027,
+      "role": "main"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.5,
+        "m": 541,
+        "rho": 0.1
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9991,
+      "practice_worst_error": 0.003,
+      "role": "main"
+    },
+    {
+      "method": "online_aci",
+      "params": {
+        "gamma": 1.0,
+        "rho": 0.02
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9908,
+      "practice_worst_error": 0.0034,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 50,
+        "m": 0
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 50,
+        "m": 50
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 50,
+        "m": 200
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 50,
+        "m": 0
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 50,
+        "m": 50
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 50,
+        "m": 200
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.05,
+        "m": 0
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.05,
+        "m": 50
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.05,
+        "m": 200
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.5,
+        "m": 0
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.5,
+        "m": 50
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.5,
+        "m": 200
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.05,
+        "m": 0,
+        "rho": 0.1
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.05,
+        "m": 50,
+        "rho": 0.1
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.05,
+        "m": 200,
+        "rho": 0.1
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.5,
+        "m": 0,
+        "rho": 0.1
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.5,
+        "m": 50,
+        "rho": 0.1
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.5,
+        "m": 200,
+        "rho": 0.1
+      },
+      "role": "sensitivity_m"
+    }
+  ],
+  "0.02": [
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 10,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9734,
+      "practice_worst_error": 0.0029,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 25,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9355,
+      "practice_worst_error": 0.0029,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 50,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.8723,
+      "practice_worst_error": 0.003,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 100,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.7466,
+      "practice_worst_error": 0.0033,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 10,
+        "m": 200
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9734,
+      "practice_worst_error": 0.0029,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 25,
+        "m": 200
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9366,
+      "practice_worst_error": 0.0034,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 50,
+        "m": 200
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.8733,
+      "practice_worst_error": 0.0033,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 100,
+        "m": 200
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.7468,
+      "practice_worst_error": 0.0033,
+      "role": "main"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.05,
+        "m": 541
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9996,
+      "practice_worst_error": 0.0031,
+      "role": "main"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.5,
+        "m": 200
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9999,
+      "practice_worst_error": 0.0033,
+      "role": "main"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.05,
+        "m": 541,
+        "rho": 0.1
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9987,
+      "practice_worst_error": 0.0029,
+      "role": "main"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.5,
+        "m": 200,
+        "rho": 0.1
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9996,
+      "practice_worst_error": 0.0031,
+      "role": "main"
+    },
+    {
+      "method": "online_aci",
+      "params": {
+        "gamma": 1.0,
+        "rho": 0.02
+      },
+      "safe_on_practice": true,
+      "practice_answered": 0.9942,
+      "practice_worst_error": 0.0034,
+      "role": "main"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 50,
+        "m": 0
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 50,
+        "m": 50
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.05,
+        "k": 50,
+        "m": 200
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 50,
+        "m": 0
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 50,
+        "m": 50
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "batch",
+      "params": {
+        "delta": 0.5,
+        "k": 50,
+        "m": 541
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.05,
+        "m": 0
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.05,
+        "m": 50
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.05,
+        "m": 200
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.5,
+        "m": 0
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.5,
+        "m": 50
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "full_feedback",
+      "params": {
+        "delta": 0.5,
+        "m": 541
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.05,
+        "m": 0,
+        "rho": 0.1
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.05,
+        "m": 50,
+        "rho": 0.1
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.05,
+        "m": 200,
+        "rho": 0.1
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.5,
+        "m": 0,
+        "rho": 0.1
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.5,
+        "m": 50,
+        "rho": 0.1
+      },
+      "role": "sensitivity_m"
+    },
+    {
+      "method": "online",
+      "params": {
+        "delta": 0.5,
+        "m": 541,
+        "rho": 0.1
+      },
+      "role": "sensitivity_m"
+    }
+  ],
+  "_note": "Chosen on Spanish practice sites only (Voluson S10, spain_test q20, q10), 8 strong full-precision ensembles. Commit as configs/recalibration_frozen.json before any African run. Frozen 2026-12-06 before any African run. role=main: chosen by the tuning rule. role=sensitivity_m: same settings with the Spanish prior weight m set to 0, 50, 200 and 541, added because the practice sites (Spanish data, ~99.7% accurate, oracle answers 100%) cannot tell how far to trust Spain: every setting passes there, so the rule picks the largest m. All m values are reported on Africa; none is chosen using African data."
+}

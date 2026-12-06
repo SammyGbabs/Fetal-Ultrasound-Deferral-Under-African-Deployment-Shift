@@ -95,6 +95,19 @@ passes, the setting with the lowest worst-site error is kept and marked
 `safe_on_practice: false` in the config. Spanish practice sites have few
 errors, so tuning mainly checks behaviour; a stated limitation.
 
+**What tuning found, and the m sensitivity rows (frozen 2026-12-06, before any
+African run).** On the practice sites the models are about 99.7% accurate and
+the oracle answers every scan, so Spain's own error rates hold there by
+construction. Every setting passed (worst error 0.24 to 0.34%), the rule
+picked the one answering most, and that is nearly always the largest prior
+(m = 541), rho 0.1 and gamma 1.0; the 1% and 2% configs barely differ. Such
+sites can show whether a method behaves, but not how far to trust Spain under
+shift. So `configs/recalibration_frozen.json` holds two kinds of entry:
+`role: main` (the tuning rule's choice) and `role: sensitivity_m` (the same
+settings for online, full_feedback and batch k = 50 with m = 0, 50, 200 and
+541). All are run and reported on Africa: the m curve is a result, not a
+choice. results.csv has no role column; match on params.
+
 ## Metrics (per stream; mean and 2.5 to 97.5% range over the 500 orders)
 
 | Metric | Meaning |
