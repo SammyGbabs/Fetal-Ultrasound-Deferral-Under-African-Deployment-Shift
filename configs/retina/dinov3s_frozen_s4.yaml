@@ -1,0 +1,15 @@
+# Retina study (docs/retina_protocol.md). Frozen-backbone recipe of the fetal study
+# (lr 1e-3, up to 100 epochs, patience 10), unchanged except task and image size.
+task: retina
+run_id: dinov3s_frozen_s4
+model: dinov3s
+seed: 4
+freeze_backbone: true
+dropout: 0.2
+lr: 0.001
+weight_decay: 0.0001
+batch_size: 64
+epochs: 100
+patience: 10
+image_size: 384
+num_workers: 2

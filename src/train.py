@@ -2,6 +2,7 @@
 
     !python src/train.py --config configs/effb0_s0.yaml
     !python src/train.py --config configs/effb0_s*.yaml      # several runs in a row
+    !python src/train.py --config configs/retina/rn50_s0.yaml   # retina study (task: retina)
 
 Writes runs/<run_id>/ with best.pt (best validation epoch), config.yaml,
 train_log.csv and meta.json, then rebuilds runs/summary.csv. A run that already
@@ -16,6 +17,10 @@ run interrupted while the machine is still alive resumes from last.pt.
 
 --smoke runs two short epochs into runs/_smoke_<run_id>/ to check the whole
 path (data, GPU, Drive writes) before spending compute.
+
+A config with `task: retina` trains on the EyePACS splits in splits/retina/ and
+writes to DRIVE_ROOT/retina/runs/ instead (src/tasks.py). Fetal configs have no
+task key and behave exactly as before.
 """
 import argparse
 import csv
@@ -40,11 +45,12 @@ sys.path.insert(0, str(ROOT))
 from src.data import make_loader  # noqa: E402
 from src.models import BACKBONES, WEIGHT_REVISIONS, build_model, load_state, normalization, saved_state  # noqa: E402
 from src.paths import DRIVE_ROOT, LOCAL_ROOT  # noqa: E402
+from src.tasks import get_task  # noqa: E402
 
 DEFAULTS = {"freeze_backbone": False, "grad_checkpointing": False, "dropout": 0.2, "lr": 1e-4, "weight_decay": 1e-4, "batch_size": 64,
             "epochs": 30, "patience": 5, "image_size": 224, "num_workers": 2}
 LOG_COLUMNS = ["epoch", "train_loss", "val_loss", "val_balanced_acc", "lr"]
-NUM_CLASSES = 4
+NUM_CLASSES = 4          # fetal study; the retina study takes its count from src/tasks.py
 
 
 def seed_everything(seed: int) -> None:
@@ -126,11 +132,12 @@ def train(config_file: Path, smoke: bool = False, force: bool = False) -> None:
         raise ValueError(f"run_id '{run_id}' in {config_file} should be '{expected}'")
     if smoke:
         cfg.update(epochs=2, patience=2)
+    task = get_task(cfg)
 
-    runs_dir = DRIVE_ROOT / "runs"
+    runs_dir = DRIVE_ROOT / task.drive_subdir / "runs"
     name = f"_smoke_{run_id}" if smoke else run_id
     run_dir = runs_dir / name                       # on Drive, written once at the end
-    work_dir = LOCAL_ROOT / "runs" / name           # on local disk, written every epoch
+    work_dir = LOCAL_ROOT / task.drive_subdir / "runs" / name   # local disk, every epoch
     if (run_dir / "meta.json").exists() and not (force or smoke):
         print(f"skip {run_id}: already finished (use --force to retrain)")
         return
@@ -140,11 +147,13 @@ def train(config_file: Path, smoke: bool = False, force: bool = False) -> None:
     seed_everything(seed)
     mean, std = normalization(cfg["model"])
     loader_args = dict(batch_size=cfg["batch_size"], num_workers=cfg["num_workers"],
-                       image_size=cfg["image_size"], mean=mean, std=std)
-    train_loader = make_loader("spain_train", train=True, seed=seed, **loader_args)
-    val_loader = make_loader("spain_val", train=False, **loader_args)
-    model = build_model(cfg["model"], NUM_CLASSES, cfg["dropout"],
-                        freeze_backbone=cfg["freeze_backbone"]).to(device)
+                       image_size=cfg["image_size"], mean=mean, std=std,
+                       splits_dir=task.splits_dir, color=task.color)
+    train_loader = make_loader(task.train_split, train=True, seed=seed, **loader_args)
+    val_loader = make_loader(task.val_split, train=False, **loader_args)
+    model = build_model(cfg["model"], task.num_classes, cfg["dropout"],
+                        freeze_backbone=cfg["freeze_backbone"],
+                        image_size=cfg["image_size"]).to(device)
     if cfg["grad_checkpointing"]:
         # Recomputes activations in the backward pass, so a large ViT fits a T4 at batch 64
         model.backbone.set_grad_checkpointing(True)
@@ -197,7 +206,7 @@ def train(config_file: Path, smoke: bool = False, force: bool = False) -> None:
               f"| val balanced acc {val_bacc:.4f}" + ("  *" if state["best_epoch"] == epoch else ""))
 
     meta = {
-        "run_id": run_id, "model": cfg["model"], "weights": BACKBONES[cfg["model"]],
+        "run_id": run_id, "task": task.name, "model": cfg["model"], "weights": BACKBONES[cfg["model"]],
         "weights_revision": WEIGHT_REVISIONS[cfg["model"]],
         "freeze_backbone": cfg["freeze_backbone"], "seed": seed,
         "best_epoch": state["best_epoch"],

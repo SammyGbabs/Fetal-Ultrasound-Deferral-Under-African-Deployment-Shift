@@ -25,6 +25,9 @@ BACKBONES = {
     "fetalclip": "numansaeed/fetalclip-model",             # fetal ultrasound CLIP, ViT-L/14
 }
 
+# Transformers whose input size must be given when the model is built
+VIT_MODELS = {"vits16", "dinov3s"}
+
 # Hugging Face commit each set of weights is loaded from. Pinned so that reruns, and frozen
 # runs (whose backbone is rebuilt from these weights at inference), load exactly the weights
 # our runs used. Every repo was last updated on the Hub before training started on
@@ -72,15 +75,18 @@ def fetalclip_encoder(pretrained: bool) -> nn.Module:
 
 class PlaneClassifier(nn.Module):
     def __init__(self, model: str, num_classes: int = 4, dropout: float = 0.2,
-                 pretrained: bool = True, freeze_backbone: bool = False):
+                 pretrained: bool = True, freeze_backbone: bool = False, image_size: int = 224):
         super().__init__()
         if model == "fetalclip":
             self.backbone = fetalclip_encoder(pretrained)
         else:
             # timm reads a pinned revision from "<repo>@<commit>"
             hub_id = f"timm/{BACKBONES[model]}@{WEIGHT_REVISIONS[model]}"
+            # ViTs need their input size at build time (timm resizes the position embeddings
+            # when loading); CNNs take any size. The fetal study uses 224 and passes nothing.
+            extra = {"img_size": image_size} if image_size != 224 and model in VIT_MODELS else {}
             self.backbone = timm.create_model(BACKBONES[model], pretrained=pretrained, num_classes=0,
-                                              pretrained_cfg_overlay={"hf_hub_id": hub_id})
+                                              pretrained_cfg_overlay={"hf_hub_id": hub_id}, **extra)
         self.dropout = nn.Dropout(dropout)
         # head_hidden_size is the width of the pooled output (differs from num_features in MobileNetV4)
         self.head = nn.Linear(self.backbone.head_hidden_size, num_classes)
@@ -141,7 +147,10 @@ def load_state(model: PlaneClassifier, state: dict) -> None:
 
 
 def build_model(model: str, num_classes: int = 4, dropout: float = 0.2,
-                pretrained: bool = True, freeze_backbone: bool = False) -> PlaneClassifier:
+                pretrained: bool = True, freeze_backbone: bool = False,
+                image_size: int = 224) -> PlaneClassifier:
     if model not in BACKBONES:
         raise ValueError(f"Unknown model '{model}'; choose from {sorted(BACKBONES)}")
-    return PlaneClassifier(model, num_classes, dropout, pretrained, freeze_backbone)
+    if image_size != 224 and model == "fetalclip":
+        raise ValueError("FetalCLIP is only used at 224 px")
+    return PlaneClassifier(model, num_classes, dropout, pretrained, freeze_backbone, image_size)

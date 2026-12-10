@@ -10,6 +10,9 @@ For each condition in splits/conditions.csv this writes, under outputs/<run_id>/
 and then rebuilds outputs/manifest.csv. Rows keep the order of the condition's
 split CSV. Files that already exist are skipped, so a dropped session is
 continued by rerunning the same command.
+
+--task retina reads DRIVE_ROOT/retina/runs/ and splits/retina/conditions.csv and
+writes DRIVE_ROOT/retina/outputs/ (src/tasks.py). The default is the fetal study.
 """
 import argparse
 import json
@@ -27,18 +30,23 @@ sys.path.insert(0, str(ROOT))
 from src.data import make_loader  # noqa: E402
 from src.models import build_model, load_state, normalization  # noqa: E402
 from src.paths import DRIVE_ROOT  # noqa: E402
-from src.train import NUM_CLASSES, balanced_accuracy, git_commit, seed_everything  # noqa: E402
+from src.tasks import get_task  # noqa: E402
+from src.train import balanced_accuracy, git_commit, seed_everything  # noqa: E402
 
 MC_PASSES = 20
 
 
-def load_run(run_id: str, device) -> tuple[torch.nn.Module, dict]:
-    checkpoint = torch.load(DRIVE_ROOT / "runs" / run_id / "best.pt", map_location=device)
+def load_run(run_id: str, device, task: str = "fetal") -> tuple[torch.nn.Module, dict]:
+    t = get_task(task)
+    checkpoint = torch.load(DRIVE_ROOT / t.drive_subdir / "runs" / run_id / "best.pt",
+                            map_location=device)
     cfg = checkpoint["config"]
+    if get_task(cfg).name != t.name:
+        raise ValueError(f"{run_id} was trained for task {get_task(cfg).name}, not {t.name}")
     frozen = cfg.get("freeze_backbone", False)
     # A frozen run's checkpoint holds only the head, so its backbone comes from the pretrained weights
-    model = build_model(cfg["model"], NUM_CLASSES, cfg["dropout"], pretrained=frozen,
-                        freeze_backbone=frozen)
+    model = build_model(cfg["model"], t.num_classes, cfg["dropout"], pretrained=frozen,
+                        freeze_backbone=frozen, image_size=cfg.get("image_size", 224))
     load_state(model, checkpoint["model"])
     return model.to(device).eval(), cfg
 
@@ -46,9 +54,11 @@ def load_run(run_id: str, device) -> tuple[torch.nn.Module, dict]:
 def run_condition(model, cfg: dict, condition, device, batch_size: int) -> dict:
     split = condition.split_file.removesuffix(".csv")
     mean, std = normalization(cfg["model"])
+    task = get_task(cfg)
     loader = make_loader(split, train=False, batch_size=batch_size, num_workers=cfg["num_workers"],
                          image_size=cfg["image_size"], mean=mean, std=std,
-                         image_root=condition.image_root or None)
+                         image_root=condition.image_root or None,
+                         splits_dir=task.splits_dir, color=task.color)
     df = loader.dataset.df
     # Fixed seed so the 20 dropout masks are reproducible for a given run and condition
     seed_everything(int(cfg["seed"]))
@@ -123,17 +133,28 @@ def sanity_check(run_id: str, out_dir: Path) -> None:
     print(f"check {run_id}: balanced acc on spain_test without S10 {test:.4f} vs validation {val:.4f}{flag}")
 
 
-def infer(run_id: str, condition_ids: list[str] | None, batch_size: int, force: bool) -> None:
+def infer(run_id: str, condition_ids: list[str] | None, batch_size: int, force: bool,
+          task: str = "fetal") -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    conditions = pd.read_csv(ROOT / "splits" / "conditions.csv", keep_default_na=False)
+    t = get_task(task)
+    conditions = pd.read_csv(ROOT / t.splits_dir / "conditions.csv", keep_default_na=False)
     if condition_ids:
         unknown = set(condition_ids) - set(conditions["condition_id"])
         if unknown:
             raise ValueError(f"Not in conditions.csv: {sorted(unknown)}")
         conditions = conditions[conditions["condition_id"].isin(condition_ids)]
 
-    model, cfg = load_run(run_id, device)
-    out_dir = DRIVE_ROOT / "outputs" / run_id
+    if t.name == "retina" and conditions["condition_id"].str.startswith("aptos").any():
+        # docs/retina_protocol.md: APTOS is touched only once both tuned configs are frozen
+        frozen = [ROOT / "configs" / f"retina_recalibration_frozen_{c}.json" for c in "AB"]
+        if not all(f.exists() for f in frozen):
+            if condition_ids:
+                raise SystemExit("APTOS inference is locked until configs/retina_recalibration_frozen_A.json "
+                                 "and _B.json are committed (docs/retina_protocol.md).")
+            print("APTOS conditions skipped: locked until both frozen configs are committed")
+            conditions = conditions[~conditions["condition_id"].str.startswith("aptos")]
+    model, cfg = load_run(run_id, device, task)
+    out_dir = DRIVE_ROOT / t.drive_subdir / "outputs" / run_id
     out_dir.mkdir(parents=True, exist_ok=True)
     for condition in conditions.itertuples():
         if (out_dir / f"{condition.condition_id}.npz").exists() and not force:
@@ -145,7 +166,8 @@ def infer(run_id: str, condition_ids: list[str] | None, batch_size: int, force: 
         print(f"ok    {run_id} {condition.condition_id:24s} {len(y_pred):5d} images | "
               f"acc {(out['y_true'] == y_pred).mean():.4f} | "
               f"balanced acc {balanced_accuracy(out['y_true'], y_pred):.4f}")
-    sanity_check(run_id, out_dir)
+    if t.name == "fetal":
+        sanity_check(run_id, out_dir)
 
 
 if __name__ == "__main__":
@@ -155,12 +177,14 @@ if __name__ == "__main__":
     parser.add_argument("--conditions", nargs="+", help="default: every condition in conditions.csv")
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--force", action="store_true", help="overwrite files that already exist")
+    parser.add_argument("--task", default="fetal", choices=["fetal", "retina"])
     args = parser.parse_args()
+    base = DRIVE_ROOT / get_task(args.task).drive_subdir
     if args.run == ["all"]:
         # trained runs only: quantized runs (e.g. effb0-int8_s0) have meta.json but no best.pt
-        args.run = sorted(p.parent.name for p in (DRIVE_ROOT / "runs").glob("*/best.pt")
+        args.run = sorted(p.parent.name for p in (base / "runs").glob("*/best.pt")
                           if not p.parent.name.startswith("_"))
         print(f"{len(args.run)} finished runs")
     for run in args.run:
-        infer(run, args.conditions, args.batch_size, args.force)
-    write_manifest(DRIVE_ROOT / "outputs")
+        infer(run, args.conditions, args.batch_size, args.force, args.task)
+    write_manifest(base / "outputs")

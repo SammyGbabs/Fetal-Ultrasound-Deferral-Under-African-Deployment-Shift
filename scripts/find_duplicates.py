@@ -127,9 +127,10 @@ class Groups:
 
 
 def find_duplicates(df: pd.DataFrame, exact: list[str], hashes: np.ndarray,
-                    thumbs: np.ndarray) -> tuple[pd.DataFrame, pd.DataFrame]:
+                    thumbs: np.ndarray, split_order: list[str] = SPLITS) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Cross-patient matches between the images of df (one row per image, in the same
-    order as the fingerprints). Returns the duplicates table and every matched pair."""
+    order as the fingerprints). Returns the duplicates table and every matched pair.
+    split_order decides which copy is kept (the retina study passes its own splits)."""
     patient = df["patient_id"].to_numpy()
     exact = np.asarray(exact)
 
@@ -155,7 +156,7 @@ def find_duplicates(df: pd.DataFrame, exact: list[str], hashes: np.ndarray,
     unconfirmed = [(int(i), int(j), "borderline", float(r))
                    for (i, j), r in zip(candidates[borderline], scores[borderline])]
 
-    order = df["split"].map({s: k for k, s in enumerate(SPLITS)}).to_numpy()
+    order = df["split"].map({s: k for k, s in enumerate(split_order)}).to_numpy()
     image_key = lambda i: (order[i], patient[i], df["image_id"].iat[i])  # noqa: E731
     patient_split = pd.Series(order, index=patient).groupby(level=0).min()
     patient_key = lambda p: (patient_split[p], p)  # noqa: E731

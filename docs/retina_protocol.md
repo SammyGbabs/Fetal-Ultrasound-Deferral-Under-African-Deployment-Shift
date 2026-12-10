@@ -31,7 +31,9 @@ question.
 | **Target (run once, after freeze)** | **APTOS 2019 labelled set** | **3,662 before de-duplication** | **image** |
 
 - EyePACS file names carry the patient ID and eye, so both eyes of one person always stay
-  together in splits, streams and bootstrap resamples.
+  together in splits, streams and bootstrap resamples. Kaggle's Public/Private split was
+  drawn per image, so where a person's eyes fall on both sides, both go to the left eye's
+  side. Validation and practice-site counts therefore differ slightly from Band et al.'s.
 - APTOS has no patient IDs, so images are the unit. Both eyes of one person may appear as
   separate images. This is a stated limitation.
 - APTOS de-duplication: the same perceptual-hash procedure as the fetal set
@@ -67,7 +69,8 @@ FetalCLIP removed (fetal-ultrasound specific):
   FP16 is skipped: in the fetal study it matched FP32.
 - Recipe unchanged except: 2 output classes, image size 384, early stopping on EyePACS
   validation balanced accuracy. No learning rate or epoch search. Each config runs once
-  per seed.
+  per seed. If a model does not fit in GPU memory at batch 64, gradient checkpointing is
+  switched on for it (same results, more compute); batch size and learning rate never change.
 
 ## Evaluation (same code as the fetal study)
 
